@@ -19,7 +19,7 @@ Ilman Firebase-asetuksia sovellus toimii **paikallisessa testitilassa**: tiedot 
 
 ## Kuvaaja
 
-Kuvaaja-välilehdellä näkyvät närästys yöllä ja päivällä sekä pintojen ja itsensä nuoleminen omina viivakuvaajinaan (puuttuva kirjaus katkaisee viivan) sekä merkintärivit ulosteelle (veri punaisella) ja satunnaisille tapahtumille. Ruoka- ja lääkemuutokset näkyvät pystyviivoina (▶ aloitus, ■ lopetus). Kun kuvaajaa napauttaa, sen päivän tiedot avautuvat kuvaajan alle. Aikaväliksi voi valita 14, 30 tai 90 päivää tai kaikki tiedot.
+Kuvaaja-välilehdellä näkyvät närästys yöllä ja päivällä sekä pintojen ja itsensä nuoleminen omina viivakuvaajinaan (puuttuva kirjaus katkaisee viivan) sekä merkintärivit ulosteelle (veri punaisella) ja satunnaisille tapahtumille. Ruoka- ja lääkemuutokset näkyvät pystyviivoina (▶ aloitus, ■ lopetus). Kun kuvaajaa napauttaa, sen päivän tiedot avautuvat kuvaajan alle. Aikaväliksi voi valita 14, 30 tai 90 päivää, kaikki tiedot tai oman aikavälin (Alkaen–Päättyen).
 
 ## Vienti tekoälylle
 
@@ -31,10 +31,11 @@ Käytössä: Google-kirjautuminen, sallittu domain `tkoljonen-wq.github.io`, Fir
 
 **API-avain** (`firebase-config.js`) on Firebasen julkinen web-avain, ei salaisuus. Se on rajattu Google Cloud Consolessa (APIs & Services → Credentials → Browser key → Website restrictions) osoitteisiin `https://tkoljonen-wq.github.io/*`, `https://martti-paivakirja.firebaseapp.com/*` ja `http://localhost:8080/*`. Jos sovellusta ajetaan jostain muusta osoitteesta (esim. eri portista), lisää se listaan. GitHubin secret scanning -hälytys avaimesta on suljettu perusteella "won't fix".
 
-## Tila (16.10.2026)
+## Tila (1.1.2027)
 
 - Julkaistu: https://tkoljonen-wq.github.io/martti/
 - Testattu: kirjautuminen ja pilvitallennus localhostissa (tkoljonen@gmail.com)
+- Versio 1.5.0: Kuvaajaan oma aikaväli pikavalintojen rinnalle
 - Versio 1.4.0: pintojen ja itsensä nuoleminen (0–3) närästyksen rinnalle
 - Versio 1.3.0: vakiovastaukset ja Kuvaaja-välilehti
 - Asennettu Android-puhelimiin (Timo ja Pia). Jos Chrome väittää sovelluksen olevan "jo asennettu", päivitä sivu kahdesti ja sulje välilehti, jotta uusi manifest otetaan käyttöön.

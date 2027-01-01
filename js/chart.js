@@ -108,7 +108,7 @@ export function buildChart(data, from, to, sel) {
     const dt = parse(d);
     const lbl = n > 400 ? `${dt.getMonth() + 1}/${String(dt.getFullYear()).slice(2)}` : `${dt.getDate()}.${dt.getMonth() + 1}.`;
     ax += `<line x1="${xc(i).toFixed(1)}" x2="${xc(i).toFixed(1)}" y1="${bottom}" y2="${bottom + 3}" class="ch-grid"/>`;
-    const last = i === n - 1;
+    const last = i === n - 1 && cw < 30; // kapealla päivällä teksti ei mahdu keskitettynä
     ax += `<text x="${last ? CHART_W - 1 : xc(i).toFixed(1)}" y="${y}" class="ch-ax" text-anchor="${last ? 'end' : 'middle'}">${lbl}</text>`;
   });
   const H = y + 4;

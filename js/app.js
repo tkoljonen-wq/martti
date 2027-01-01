@@ -7,7 +7,7 @@ import {
 import { buildMarkdown, buildJSON, dataRange } from './export.js';
 import { buildChart, dayIndexAt, changesIn, kindIcon, CHART_W, EVENT_COLORS, KIND_COLORS } from './chart.js';
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const $ = s => document.querySelector(s);
 const main = $('#main');
 const dlg = $('#dlg');
@@ -21,7 +21,8 @@ const S = {
   pending: false,
   histLimit: 60,
   histFrom: null, histTo: null, // historian aikaväli (null = kaikki)
-  chartDays: 30, chartSel: null, // kuvaajan aikaväli (0 = kaikki) ja valittu päivä
+  chartDays: 30, chartSel: null, // kuvaajan pikavalinta (0 = kaikki, null = oma aikaväli) ja valittu päivä
+  chartFrom: null, chartTo: null, // kuvaajan oma aikaväli (null = ensimmäinen kirjaus / tämä päivä)
   unsubDogs: null, unsubDog: null,
   autoCreating: false,
   deferRender: false,
@@ -413,7 +414,16 @@ function renderHistory() {
 const CHART_PRESETS = [{ days: 14, label: '14 pv' }, { days: 30, label: '30 pv' }, { days: 90, label: '90 pv' }, { days: 0, label: 'Kaikki' }];
 
 function chartRange() {
-  const to = todayStr();
+  const today = todayStr();
+  if (S.chartDays == null) {
+    // Oma aikaväli näytetään täsmälleen valittuna
+    const clamp = d => (d > today ? today : d);
+    let from = clamp(S.chartFrom || dataRange(S.data).from), to = clamp(S.chartTo || today);
+    if (from > to) [from, to] = [to, from];
+    if (daysBetween(from, to) > 3650) from = addDays(to, -3650);
+    return { from, to };
+  }
+  const to = today;
   let from = S.chartDays ? addDays(to, -(S.chartDays - 1)) : dataRange(S.data).from;
   if (!from || from > to) from = to;
   if (daysBetween(from, to) < 6) from = addDays(to, -6);
@@ -430,6 +440,10 @@ function renderChart() {
   return `${localBanner()}
     <section class="card chart-card">
       <div class="chips compact">${CHART_PRESETS.map(chip).join('')}</div>
+      <div class="btnrow" style="margin:0 0 10px">
+        <label class="field" style="flex:1;min-width:0;margin:0"><span>Alkaen</span><input type="date" id="chartFrom" value="${esc(from)}" max="${esc(todayStr())}"></label>
+        <label class="field" style="flex:1;min-width:0;margin:0"><span>Päättyen</span><input type="date" id="chartTo" value="${esc(to)}" max="${esc(todayStr())}"></label>
+      </div>
       ${buildChart(S.data, from, to, sel)}
       <p class="ch-legend">
         <span class="g">${[0, 1, 2, 3].map(v => dot(`var(--l${v})`) + (v === 0 ? 'ei' : v)).join(' ')}</span>
@@ -437,14 +451,14 @@ function renderChart() {
         <span class="g"><span style="color:${KIND_COLORS.food}">▶</span> aloitus <span style="color:${KIND_COLORS.food}">■</span> lopetus</span>
       </p>
     </section>
-    ${sel ? chartDayCard(sel) : '<p class="hint" style="text-align:center">Napauta kuvaajaa nähdäksesi päivän tiedot.</p>'}
+    ${sel ? chartDayCard(sel, from, to) : '<p class="hint" style="text-align:center">Napauta kuvaajaa nähdäksesi päivän tiedot.</p>'}
     ${changes.length ? `<section class="card">
       <h2>Ruoka- ja lääkemuutokset</h2>
       ${changes.map(c => `<div class="hsep${c.start ? '' : ' end'} tap" data-act="chartSel" data-date="${esc(c.date)}"><span style="color:${KIND_COLORS[c.r.kind]}">${c.start ? '▶' : '■'}</span> ${fiDate(c.date, false)} ${c.start ? 'aloitettu' : 'lopetettu'}: ${kindIcon(c.r.kind)} ${esc(c.r.name)}</div>`).join('')}
     </section>` : ''}`;
 }
 
-function chartDayCard(date) {
+function chartDayCard(date, from, to) {
   const d = dayOf(date);
   const evs = S.data.events.filter(e => e.date === date);
   const chg = changesIn(S.data.regimens, date, date);
@@ -452,9 +466,9 @@ function chartDayCard(date) {
   const stool = d.stool || [];
   return `<section class="card">
     <div class="ch-daynav">
-      <button class="btn small" data-act="chartStep" data-step="-1" aria-label="Edellinen päivä">‹</button>
+      <button class="btn small" data-act="chartStep" data-step="-1" aria-label="Edellinen päivä" ${date <= from ? 'disabled' : ''}>‹</button>
       <h2 style="margin:0;flex:1;justify-content:center">${fiDate(date)}</h2>
-      <button class="btn small" data-act="chartStep" data-step="1" aria-label="Seuraava päivä" ${date >= todayStr() ? 'disabled' : ''}>›</button>
+      <button class="btn small" data-act="chartStep" data-step="1" aria-label="Seuraava päivä" ${date >= to ? 'disabled' : ''}>›</button>
     </div>
     ${SYMPTOMS.map(s => lvl(s.icon, s.label, d[s.field], d[s.comment])).join('')}
     <p class="ch-line-item">💩 Uloste: ${stool.length ? stool.map(f => `<span class="badge ${f === 'verta' ? 'blood' : 'stool'}">${esc(stoolLabel(f))}</span>`).join(' ') : (dayHasRecord(d) ? 'normaali' : '<span class="muted">ei kirjattu</span>')}${d.stoolComment ? ` <span class="muted">${esc(d.stoolComment)}</span>` : ''}</p>
@@ -744,9 +758,9 @@ main.addEventListener('click', async e => {
     case 'chartRange': S.chartDays = Number(el.dataset.days); render(); break;
     case 'chartSel': S.chartSel = el.dataset.date; render(); break;
     case 'chartStep': {
-      const { from } = chartRange();
+      const { from, to } = chartRange();
       const next = addDays(S.chartSel || todayStr(), Number(el.dataset.step));
-      if (next <= todayStr() && next >= from) { S.chartSel = next; render(); }
+      if (next <= to && next >= from) { S.chartSel = next; render(); }
       break;
     }
     case 'chartTap': {
@@ -802,6 +816,19 @@ main.addEventListener('click', async e => {
 main.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'dateInput' && t.value) { S.date = t.value > todayStr() ? todayStr() : t.value; render(); return; }
+  // Vuosiluku on vielä kesken, kun päivämäärää kirjoitetaan näppäimistöllä
+  if (t.type === 'date' && t.value && t.value < '2000') return;
+  if (t.id === 'chartFrom' || t.id === 'chartTo') {
+    const today = todayStr();
+    if (S.chartDays != null) {
+      // Pikavalinnasta siirrytään omaan aikaväliin: toinen pää säilyy näkyvissä olevana
+      const r = chartRange();
+      S.chartDays = null; S.chartFrom = r.from; S.chartTo = r.to < today ? r.to : null;
+    }
+    const v = t.value || null;
+    if (t.id === 'chartFrom') S.chartFrom = v; else S.chartTo = v && v < today ? v : null;
+    render(); return;
+  }
   if (t.id === 'histFrom' || t.id === 'histTo') {
     // Tyhjä kenttä = rajaton; tähän päivään päättyvä väli seuraa päivän vaihtumista
     const v = t.value || null;
