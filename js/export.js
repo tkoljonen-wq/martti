@@ -9,7 +9,7 @@ export function dataRange(data) {
     ...Object.keys(data.days),
     ...data.events.map(e => e.date),
     ...data.regimens.map(r => r.startDate),
-  ].filter(Boolean).sort();
+  ].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort(); // vioittuneet päivämäärät (esim. tuodusta tiedostosta) ohitetaan
   return { from: dates[0] || todayStr(), to: todayStr() };
 }
 

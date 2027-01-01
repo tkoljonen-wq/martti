@@ -7,7 +7,7 @@ import {
 import { buildMarkdown, buildJSON, dataRange } from './export.js';
 import { buildChart, dayIndexAt, changesIn, kindIcon, CHART_W, EVENT_COLORS, KIND_COLORS } from './chart.js';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.5.1';
 const $ = s => document.querySelector(s);
 const main = $('#main');
 const dlg = $('#dlg');

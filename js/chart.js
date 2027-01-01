@@ -1,6 +1,6 @@
 // Kuvaaja-välilehden SVG: närästys yöllä ja päivällä sekä nuoleminen (0–3) sekä merkintärivit
 // ulosteelle ja satunnaisille tapahtumille. Ruoka- ja lääkemuutokset pystyviivoina.
-import { addDays, daysBetween, parse, EVENT_TYPES, REGIMEN_KINDS, SYMPTOMS } from './util.js';
+import { addDays, daysBetween, parse, esc, EVENT_TYPES, REGIMEN_KINDS, SYMPTOMS } from './util.js';
 
 export const CHART_W = 320;
 export const CHART_L = 34; // vasen marginaali tasoille ja rivien kuvakkeille
@@ -117,7 +117,7 @@ export function buildChart(data, from, to, sel) {
     ? `<rect x="${(CHART_L + selIdx * cw).toFixed(1)}" y="${top}" width="${Math.max(cw, 2).toFixed(1)}" height="${bottom - top}" class="ch-sel"/>`
     : '';
 
-  return `<svg class="chart" viewBox="0 0 ${CHART_W} ${H}" data-act="chartTap" data-from="${from}" data-n="${n}" role="img" aria-label="Oirekuvaaja ${from}–${to}">
+  return `<svg class="chart" viewBox="0 0 ${CHART_W} ${H}" data-act="chartTap" data-from="${esc(from)}" data-n="${n}" role="img" aria-label="Oirekuvaaja ${esc(from)}–${esc(to)}">
     ${hi}${parts.join('')}${lines}${ax}
   </svg>`;
 }
